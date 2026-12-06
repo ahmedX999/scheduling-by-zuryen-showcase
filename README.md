@@ -185,6 +185,7 @@ flowchart LR
   PostgreSQL.
 - **Lean to run.** One container, health checks, a worker for reminders and email, and
   a documented path to a single server if usage grows.
+- **Infrastructure as code.** Docker for containerization, Terraform for provisioning, Ansible for configuration and Kubernetes for orchestration.
 
 ## Tech stack
 
@@ -194,7 +195,7 @@ flowchart LR
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS |
 | Data | PostgreSQL (Supabase as plain Postgres) |
 | Quality | pytest, Ruff, mypy, Vitest, Playwright, ESLint |
-| Delivery | Docker, Render, Cloudflare, Sentry |
+| Delivery | Docker, Kubernetes, Terraform, Ansible, Render, Cloudflare, Sentry |
 | Email | Zuryen Mail, the in-house email service used by all Zuryen projects |
 
 ## Roadmap
