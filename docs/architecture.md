@@ -15,7 +15,7 @@ flowchart LR
     end
     Adapters["adapters: PostgreSQL, email, Turnstile"] -.implements.-> Ports
     Adapters --> DB[("PostgreSQL")]
-    Adapters --> Mail["Email provider"]
+    Adapters --> Mail["Zuryen Mail"]
     Worker["worker: reminders and queued email"] --> Services
 ```
 
@@ -26,7 +26,7 @@ flowchart LR
 | domain | Availability, slot generation, conflicts, buffers, time zones | the standard library only |
 | ports | Interfaces for storage, email, clocks and bot checks | domain |
 | services | Use cases: book, move, cancel, remind, sign up | domain, ports |
-| adapters | PostgreSQL, email providers, bot check | everything inside |
+| adapters | PostgreSQL, email (Zuryen Mail), bot check | everything inside |
 | web | HTTP routes, validation, sessions | services |
 
 `domain`, `ports` and `services` import no frameworks, drivers or providers. A test
@@ -51,6 +51,6 @@ checks this on every run.
 - **Configuration through environment variables.** Secrets live only there. The few
   settings the admin pages change are stored in the database and override them.
 - **Nothing persistent on local disk,** so the app runs on hosts with ephemeral storage.
-- **Free-tier first,** with the limits written down and checked against official pages.
+- **Small and portable.** Documented limits, health checks and a move path to a single server if usage grows.
 - **One API contract.** The frontend types are generated from the OpenAPI file, so the two
   halves cannot drift apart silently.

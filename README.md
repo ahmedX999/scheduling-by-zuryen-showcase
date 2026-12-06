@@ -1,7 +1,7 @@
 # Scheduling by Zuryen
 
 A scheduling web app, built end to end: hosts publish their availability, guests pick a
-time in their own time zone and book. It is live and running on free-tier infrastructure.
+time in their own time zone and book. It is live and in use.
 
 **Live app:** <https://scheduling.zuryen.de>
 
@@ -57,11 +57,11 @@ flowchart LR
     Guest(["Guest"]) --> CF
     Host(["Host / operator"]) --> CF
     CF["Cloudflare<br/>DNS, TLS, Turnstile bot check"] --> App
-    subgraph Render["Render (free tier)"]
+    subgraph Render["Render"]
         App["Docker container<br/>React website + Python API<br/>+ background worker for<br/>reminders and queued email"]
     end
     App --> DB[("PostgreSQL<br/>Supabase")]
-    App --> Mail["Zuryen Mail<br/>(email service)"]
+    App --> Mail["Zuryen Mail<br/>(shared email service<br/>for all Zuryen projects)"]
     App -. errors, PII scrubbed .-> Sentry["Sentry"]
     GH["GitHub Actions<br/>daily backup"] --> DB
     GH --> R2[("Cloudflare R2<br/>encrypted backups")]
@@ -183,8 +183,8 @@ flowchart LR
   test, and personal data scrubbed from error reports.
 - **Plain SQL migrations** on PostgreSQL, and no vendor lock-in: the database is just
   PostgreSQL.
-- **Runs on free tiers** with documented trade-offs, health checks and a worker for
-  reminders and email.
+- **Lean to run.** One container, health checks, a worker for reminders and email, and
+  a documented path to a single server if usage grows.
 
 ## Tech stack
 
@@ -195,7 +195,7 @@ flowchart LR
 | Data | PostgreSQL (Supabase as plain Postgres) |
 | Quality | pytest, Ruff, mypy, Vitest, Playwright, ESLint |
 | Delivery | Docker, Render, Cloudflare, Sentry |
-| Email | A small in-house mail service, or Resend |
+| Email | Zuryen Mail, the in-house email service used by all Zuryen projects |
 
 ## Roadmap
 
