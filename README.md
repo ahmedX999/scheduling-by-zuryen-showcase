@@ -52,7 +52,7 @@ The screenshots use a demo host (John Doe) and made-up guests.
   layering is broken. See [docs/architecture.md](docs/architecture.md).
 - **Time handled carefully.** All arithmetic runs in UTC, and "9:00" stays 9:00 local
   across daylight saving changes, in the host's zone and in the guest's.
-- **Tested hard.** About 95% or more line and branch coverage is a gate, not a goal. Browser
+- **Tested hard.** 95% or more line and branch coverage is a gate, not a goal. Browser
   tests (Playwright) cover booking, rescheduling, accounts, security headers, layout and
   accessibility.
 - **Typed end to end.** The API publishes an OpenAPI contract and the React frontend
@@ -69,8 +69,8 @@ The screenshots use a demo host (John Doe) and made-up guests.
 
 | Area | Choices |
 |---|---|
-| Backend | Python 3.13, FastAPI, SQLAlchemy Core, Alembic, psycopg |
-| Frontend | React, TypeScript, Vite, Tailwind-style design tokens |
+| Backend | Python 3.14, FastAPI, SQLAlchemy Core, Alembic, psycopg |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS |
 | Data | PostgreSQL (Supabase as plain Postgres) |
 | Quality | pytest, Ruff, mypy, Vitest, Playwright, ESLint |
 | Delivery | Docker, Render, Cloudflare, Sentry |
@@ -78,8 +78,7 @@ The screenshots use a demo host (John Doe) and made-up guests.
 
 ## Roadmap
 
-Calendar sync (Google and others) is not built yet. Planned next: a paid tier and
-custom short links.
+Calendar sync (Google and others) is not built yet.
 
 ## About
 
