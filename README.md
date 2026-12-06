@@ -45,11 +45,132 @@ time in their own time zone and book. It is live and running on free-tier infras
 
 The screenshots use a demo host (John Doe) and made-up guests.
 
+## Architecture at a glance
+
+### 1. System and deployment
+
+One container serves both the website and the API. The database is plain PostgreSQL, so
+the host can change without touching the code.
+
+```mermaid
+flowchart LR
+    Guest(["Guest"]) --> CF
+    Host(["Host / operator"]) --> CF
+    CF["Cloudflare<br/>DNS, TLS, Turnstile bot check"] --> App
+    subgraph Render["Render (free tier)"]
+        App["Docker container<br/>React website + Python API<br/>+ background worker for<br/>reminders and queued email"]
+    end
+    App --> DB[("PostgreSQL<br/>Supabase")]
+    App --> Mail["Zuryen Mail<br/>(email service)"]
+    App -. errors, PII scrubbed .-> Sentry["Sentry"]
+    GH["GitHub Actions<br/>daily backup"] --> DB
+    GH --> R2[("Cloudflare R2<br/>encrypted backups")]
+```
+
+### 2. Application layers
+
+Imports only point inward, toward the domain. A test fails the build if that breaks.
+
+```mermaid
+flowchart TB
+    Web["web<br/>HTTP routes, validation, sessions"] --> Services
+    Services["services<br/>use cases: book, move, cancel, remind"] --> Domain
+    Services --> Ports["ports<br/>interfaces"]
+    Domain["domain<br/>pure scheduling rules, standard library only"]
+    Ports --> Domain
+    Adapters["adapters<br/>PostgreSQL, email, bot check"] -. implement .-> Ports
+```
+
+### 3. Making a booking
+
+```mermaid
+sequenceDiagram
+    actor G as Guest
+    participant W as Website
+    participant A as API
+    participant D as Domain rules
+    participant DB as PostgreSQL
+    participant Q as Email queue
+    G->>W: open the host's booking page
+    W->>A: get open slots (date range)
+    A->>DB: weekly rules, time off, bookings
+    A->>D: expand rules, remove clashes and buffers
+    D-->>A: open slots (UTC)
+    A-->>W: slots, shown in the guest's time zone
+    G->>W: pick a time, enter name and email
+    W->>A: book this slot
+    A->>DB: re-check and store in one transaction
+    alt slot taken meanwhile
+        DB-->>A: clash
+        A-->>W: refused, pick another time
+    else free
+        A->>Q: confirmation email with calendar invite
+        A-->>W: confirmed, private link to move or cancel
+    end
+```
+
+### 4. Life of a booking
+
+```mermaid
+stateDiagram-v2
+    [*] --> Confirmed: event type needs no approval
+    [*] --> Pending: event type needs approval
+    Pending --> Confirmed: host approves
+    Pending --> Declined: host declines
+    Pending --> Expired: no answer in time
+    Confirmed --> Confirmed: moved to a new time
+    Confirmed --> Cancelled: guest or host cancels
+    Declined --> [*]
+    Expired --> [*]
+    Cancelled --> [*]
+```
+
+### 5. Data model
+
+```mermaid
+erDiagram
+    ACCOUNT ||--|| HOST : "signs in as"
+    ACCOUNT ||--o{ SESSION : has
+    HOST ||--o{ WEEKLY_WINDOW : "is available"
+    HOST ||--o{ TIME_OFF : takes
+    HOST ||--o{ EVENT_TYPE : offers
+    EVENT_TYPE ||--o{ BOOKING : receives
+    BOOKING ||--o{ BOOKING_EVENT : "history of"
+    BOOKING ||--o{ CHANGE_REQUEST : "may have"
+    BOOKING ||--o{ EMAIL_OUTBOX : "queues"
+```
+
+### 6. Quality pipeline
+
+Every push runs these checks. Releases are deployed by hand, after they pass.
+
+```mermaid
+flowchart LR
+    Push["git push"] --> Py
+    Push --> Fe
+    Push --> E2E
+    subgraph Py["Backend"]
+        direction TB
+        P1["Ruff lint + format"] --> P2["mypy"] --> P3["pytest<br/>95% coverage gate"]
+    end
+    subgraph Fe["Frontend"]
+        direction TB
+        F1["ESLint + Prettier"] --> F2["TypeScript"] --> F3["API types match OpenAPI"] --> F4["Vitest<br/>95% coverage gate"] --> F5["Build"]
+    end
+    subgraph E2E["Browser"]
+        direction TB
+        B1["Playwright journeys"] --> B2["Accessibility, layout,<br/>security headers"]
+    end
+    Py --> Ship["Ready to release"]
+    Fe --> Ship
+    E2E --> Ship
+```
+
 ## Engineering highlights
 
 - **Clean architecture, enforced.** The scheduling rules live in a pure Python core that
   imports no framework, driver or provider. An automated test fails the build if that
-  layering is broken. See [docs/architecture.md](docs/architecture.md).
+  layering is broken. The diagrams above and [docs/architecture.md](docs/architecture.md) show how.
 - **Time handled carefully.** All arithmetic runs in UTC, and "9:00" stays 9:00 local
   across daylight saving changes, in the host's zone and in the guest's.
 - **Tested hard.** 95% or more line and branch coverage is a gate, not a goal. Browser
